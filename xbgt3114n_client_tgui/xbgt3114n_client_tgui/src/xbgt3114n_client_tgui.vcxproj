@@ -159,6 +159,8 @@ xcopy.exe /D /Y "$(SolutionDir)dll\$(Platform)\$(Configuration.ToLower())\*.*" "
     <ClCompile Include="NetworkManager.cpp" />
     <ClCompile Include="PacketType.cpp" />
     <ClCompile Include="RoomState.cpp" />
+    <ClCompile Include="Sfx.cpp" />
+    <ClCompile Include="Style.cpp" />
     <ClCompile Include="State.cpp" />
     <ClCompile Include="StateMachine.cpp" />
   </ItemGroup>
@@ -172,6 +174,8 @@ xcopy.exe /D /Y "$(SolutionDir)dll\$(Platform)\$(Configuration.ToLower())\*.*" "
     <ClInclude Include="NetworkManager.h" />
     <ClInclude Include="PacketType.h" />
     <ClInclude Include="RoomState.h" />
+    <ClInclude Include="Sfx.h" />
+    <ClInclude Include="Style.h" />
     <ClInclude Include="State.hpp" />
     <ClInclude Include="StateMachine.hpp" />
   </ItemGroup>

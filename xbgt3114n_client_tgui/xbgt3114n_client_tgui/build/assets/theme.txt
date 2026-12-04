@@ -1,0 +1,116 @@
+Button {
+    Font = "ui/kenney_future_narrow.ttf";
+    Texture = "ui/button.png" Middle(12, 12, 168, 40);
+    TextureHover = "ui/button_hover.png" Middle(12, 12, 168, 40);
+    TextureDown = "ui/button_down.png" Middle(12, 12, 168, 40);
+    TextureDisabled = "ui/button_disabled.png" Middle(12, 12, 168, 40);
+    TextColor = white;
+    TextColorHover = white;
+    TextColorDown = white;
+    TextColorDisabled = #8A8F9C;
+    Borders = (0, 0, 0, 0);
+}
+
+BitmapButton {
+    Font = "ui/kenney_future_narrow.ttf";
+    Texture = "ui/button.png" Middle(12, 12, 168, 40);
+    TextureHover = "ui/button_hover.png" Middle(12, 12, 168, 40);
+    TextureDown = "ui/button_down.png" Middle(12, 12, 168, 40);
+    TextureDisabled = "ui/button_disabled.png" Middle(12, 12, 168, 40);
+    TextColor = white;
+    TextColorDisabled = #8A8F9C;
+    Borders = (0, 0, 0, 0);
+}
+
+Panel {
+    TextureBackground = "ui/panel.png" Middle(12, 12, 40, 40);
+    BackgroundColor = transparent;
+    Borders = (0, 0, 0, 0);
+}
+
+Label {
+    BackgroundColor = transparent;
+    BorderColor = transparent;
+    Borders = (0, 0, 0, 0);
+    TextColor = #3A3A4A;
+}
+
+EditBox {
+    Texture = "ui/input.png" Middle(12, 12, 168, 40);
+    TextureHover = "ui/input.png" Middle(12, 12, 168, 40);
+    TextureDisabled = "ui/input.png" Middle(12, 12, 168, 40);
+    Borders = (0, 0, 0, 0);
+    Padding = (6, 0, 6, 0);
+    CaretColor = #3A3A4A;
+    DefaultTextColor = #9AA0AE;
+    SelectedTextBackgroundColor = #2E8BE6;
+    SelectedTextColor = white;
+    TextColor = #3A3A4A;
+    TextColorDisabled = #9AA0AE;
+}
+
+ChatBox {
+    TextureBackground = "ui/panel.png" Middle(12, 12, 40, 40);
+    BackgroundColor = transparent;
+    Borders = (0, 0, 0, 0);
+    Padding = (10, 8, 10, 8);
+
+    Scrollbar {
+        ArrowBackgroundColor = #E4E8F0;
+        ArrowBackgroundColorHover = #D2D8E4;
+        ArrowColor = #5A6070;
+        ArrowColorHover = #2E8BE6;
+        ThumbColor = #C2C8D6;
+        ThumbColorHover = #2E8BE6;
+        TrackColor = #F2F4F8;
+    }
+}
+
+ListView {
+    BackgroundColor = white;
+    BackgroundColorHover = #EAF4FD;
+    BorderColor = #B8BECC;
+    Borders = (2, 2, 2, 2);
+    HeaderBackgroundColor = #2E8BE6;
+    HeaderTextColor = white;
+    Padding = (0, 0, 0, 0);
+    SelectedBackgroundColor = #FFCC00;
+    SelectedBackgroundColorHover = #FFD633;
+    SelectedTextColor = #3A3A4A;
+    SeparatorColor = #DDE1EA;
+    TextColor = #3A3A4A;
+    TextColorHover = #1E5FA8;
+
+    Scrollbar {
+        ArrowBackgroundColor = #E4E8F0;
+        ArrowBackgroundColorHover = #D2D8E4;
+        ArrowColor = #5A6070;
+        ArrowColorHover = #2E8BE6;
+        ThumbColor = #C2C8D6;
+        ThumbColorHover = #2E8BE6;
+        TrackColor = #F2F4F8;
+    }
+}
+
+Tabs {
+    Font = "ui/kenney_future_narrow.ttf";
+    TextureTab = "ui/tab.png" Middle(12, 12, 168, 40);
+    TextureTabHover = "ui/tab.png" Middle(12, 12, 168, 40);
+    TextureSelectedTab = "ui/tab_selected.png" Middle(12, 12, 168, 40);
+    TextureSelectedTabHover = "ui/tab_selected.png" Middle(12, 12, 168, 40);
+    TextureDisabledTab = "ui/tab.png" Middle(12, 12, 168, 40);
+    Borders = (0, 0, 0, 0);
+    TextColor = #5A6070;
+    TextColorHover = #3A3A4A;
+    SelectedTextColor = white;
+    TextColorDisabled = #9AA0AE;
+}
+
+ProgressBar {
+    BackgroundColor = white;
+    BorderColor = #B8BECC;
+    Borders = (2, 2, 2, 2);
+    FillColor = #2DCB70;
+    TextColor = #3A3A4A;
+    TextColorFilled = white;
+}

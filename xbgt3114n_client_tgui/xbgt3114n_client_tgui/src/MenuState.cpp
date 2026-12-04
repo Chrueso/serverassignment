@@ -1,13 +1,37 @@
 #include "MenuState.h"
 #include "PacketType.h"
 #include "GameState.h"
+#include "Style.h"
+#include "Sfx.h"
 
 MenuState::MenuState(StateMachine& machine, sf::RenderWindow& window, bool replace)
 	: BaseState{ machine, window, replace }, gui(window)
 {
 	gui.loadWidgetsFromFile("../assets/form_menu.txt");
+	Style::apply(gui);
+
+	auto titleLabel = gui.get<tgui::Label>("TitleLabel");
+	titleLabel->getRenderer()->setTextColor(tgui::Color::White);
+	titleLabel->getRenderer()->setTextOutlineColor(tgui::Color(30, 80, 150));
+	titleLabel->getRenderer()->setTextOutlineThickness(4);
+	statusLabel = gui.get<tgui::Label>("MenuStatus");
+
+	creditsPanel = gui.get<tgui::Panel>("CreditsPanel");
+	gui.get<tgui::Label>("CreditsText")->setText(
+		"XBGT3114N Data Communications & Networking\n"
+		"Assignment 3\n\n"
+		"Client: Ng Ee Xuan\n"
+		"Server: Christopher Gan Yu Hang\n\n"
+		"UI art & sounds: Kenney (kenney.nl)\n"
+		);
+	gui.get<tgui::Button>("CreditsButton")->onPress([this] {
+		creditsPanel->setVisible(true);
+		creditsPanel->moveToFront();
+	});
+	gui.get<tgui::Button>("CloseCreditsButton")->onPress([this] { creditsPanel->setVisible(false); });
 
 	panel = gui.get<tgui::Panel>("LoginPanel");
+	panel->getRenderer()->setPadding({ 12, 12, 12, 12 });
 	nameBox = gui.get<tgui::EditBox>("UsernameBox");
 	portBox = gui.get<tgui::EditBox>("PortBox");
 	ipBox1 = gui.get<tgui::EditBox>("IPBox1");
@@ -68,6 +92,8 @@ void MenuState::onLoginPress()
 
 	if (nm.connect(ip, pot)) {
 		std::cout << "Connected to server" << std::endl;
+		statusLabel->getRenderer()->setTextColor(Style::Event);
+		statusLabel->setText("Joining server...");
 		std::string name = nameBox->getText().toStdString();
 		nm.setPlayerName(name);
 		sf::Packet outPacket;
@@ -79,6 +105,9 @@ void MenuState::onLoginPress()
 	else {
 		std::cout << "Error" << std::endl;
 		panel->setVisible(true);
+		statusLabel->getRenderer()->setTextColor(Style::Bad);
+		statusLabel->setText("Could not connect to the server");
+		Sfx::play("error");
 	}
 
 	
@@ -100,6 +129,10 @@ void MenuState::handlePacket(sf::Packet& packet)
 		break;
 	case PacketType::ServerJoinRejected:
 		std::cout << "Server rejected" << std::endl;
+		panel->setVisible(true);
+		statusLabel->getRenderer()->setTextColor(Style::Bad);
+		statusLabel->setText("Server is full, try again later");
+		Sfx::play("error");
 		break;
 	}
 	
@@ -130,5 +163,6 @@ void MenuState::update(sf::Time deltaTime)
 
 void MenuState::draw()
 {
+	Style::drawBackground(m_window);
 	gui.draw();
 }

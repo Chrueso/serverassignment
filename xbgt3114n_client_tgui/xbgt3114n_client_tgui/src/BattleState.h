@@ -27,7 +27,15 @@ class BattleState : public BaseState
     bool battleOver = false;
     float emoteTimer[2] = { 0, 0 };
 
+    // hit effects: creature shake + floating damage number
+    tgui::Vector2f creatureBase[2];
+    float shakeTimer[2] = { 0, 0 };
+    tgui::Label::Ptr damageLabels[2];
+    tgui::Vector2f damageBase[2];
+    float damageTimer[2] = { 0, 0 };
+
     int slotOf(int playerId);
+    void showDamage(int slot, int amount);
     void chooseMove(int move);
     void setChoosing(bool canChoose);
     void setHp(int slot, int hp, int maxHp);
@@ -48,5 +56,5 @@ public:
     void resume() override {}
     void handleEvent(sf::Event event) override { gui.handleEvent(event); }
     void update(sf::Time deltaTime) override;
-    void draw() override { gui.draw(); }
+    void draw() override;
 };

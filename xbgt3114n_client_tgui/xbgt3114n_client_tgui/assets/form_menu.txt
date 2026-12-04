@@ -46,6 +46,40 @@ Renderer.2 {
     TextureHover = None;
 }
 
+Label.TitleLabel {
+    HorizontalAlignment = Center;
+    Position = (0, 70);
+    Size = (100%, 80);
+    Text = "CREATURE CLASH";
+    TextSize = 56;
+    VerticalAlignment = Center;
+}
+
+Label.SubtitleLabel {
+    HorizontalAlignment = Center;
+    Position = (0, 150);
+    Size = (100%, 30);
+    Text = "Attack  -  Defend  -  Break";
+    TextSize = 20;
+    VerticalAlignment = Center;
+}
+
+Label.MenuStatus {
+    HorizontalAlignment = Center;
+    Position = (0, 50% + 145);
+    Size = (100%, 30);
+    Text = "";
+    TextSize = 16;
+    VerticalAlignment = Center;
+}
+
+Button.CreditsButton {
+    Position = (50% - 75, 50% + 190);
+    Size = (150, 40);
+    Text = Credits;
+    TextSize = 16;
+}
+
 Panel.LoginPanel {
     Position = (50% - 150, 50% - 137);
     Size = (300, 274);
@@ -239,5 +273,35 @@ Panel.LoginPanel {
                 TextureHover = None;
             }
         }
+    }
+}
+
+Panel.CreditsPanel {
+    Position = (50% - 220, 50% - 190);
+    Size = (440, 380);
+    Visible = false;
+
+    Label.CreditsTitle {
+        HorizontalAlignment = Center;
+        Position = (0, 16);
+        Size = (440, 48);
+        Text = Credits;
+        TextSize = 32;
+        VerticalAlignment = Center;
+    }
+
+    Label.CreditsText {
+        HorizontalAlignment = Center;
+        Position = (20, 74);
+        Size = (400, 220);
+        Text = "";
+        TextSize = 17;
+    }
+
+    Button.CloseCreditsButton {
+        Position = (145, 310);
+        Size = (150, 44);
+        Text = Close;
+        TextSize = 18;
     }
 }

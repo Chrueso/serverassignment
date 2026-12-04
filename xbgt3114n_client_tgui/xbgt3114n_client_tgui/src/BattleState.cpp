@@ -2,13 +2,16 @@
 #include "RoomState.h"
 #include "GameState.h"
 #include "Creatures.h"
+#include "Style.h"
+#include "Sfx.h"
 #include <algorithm>
+#include <cmath>
 
-static const tgui::Color COLOR_ME(0, 140, 0);
-static const tgui::Color COLOR_ROOM(30, 60, 160);
-static const tgui::Color COLOR_LOBBY(40, 40, 40);
-static const tgui::Color COLOR_EVENT(200, 120, 0);
-static const tgui::Color COLOR_BATTLE(140, 40, 160);
+static const tgui::Color& COLOR_ME = Style::Me;
+static const tgui::Color& COLOR_ROOM = Style::Room;
+static const tgui::Color& COLOR_LOBBY = Style::Lobby;
+static const tgui::Color& COLOR_EVENT = Style::Event;
+static const tgui::Color& COLOR_BATTLE = Style::Battle;
 
 // Attack> Break, Break > Defend, Defend > Attack
 static std::string describeRound(int mine, int theirs, const std::string& enemy)
@@ -32,6 +35,7 @@ BattleState::BattleState(StateMachine& machine, sf::RenderWindow& window, bool r
     : BaseState{ machine, window, replace }, gui(window)
 {
     gui.loadWidgetsFromFile("../assets/form_battle.txt");
+    Style::apply(gui);
 
     roundLabel  = gui.get<tgui::Label>("RoundLabel");
     resultLabel = gui.get<tgui::Label>("ResultLabel");
@@ -48,6 +52,19 @@ BattleState::BattleState(StateMachine& machine, sf::RenderWindow& window, bool r
         emotePics[i]       = gui.get<tgui::Picture>(p + "Emote");
         creaturePics[i]->setVisible(false);
         moveLabels[i]->setText("");
+        creatureBase[i] = creaturePics[i]->getPosition();
+
+        tgui::Panel::Ptr card = gui.get<tgui::Panel>(p + "Panel");
+        damageBase[i] = { card->getPosition().x + (card->getSize().x - 200.f) / 2.f, card->getPosition().y + 70.f };
+        damageLabels[i] = tgui::Label::create();
+        damageLabels[i]->setSize(200, 60);
+        damageLabels[i]->setTextSize(40);
+        damageLabels[i]->setHorizontalAlignment(tgui::HorizontalAlignment::Center);
+        damageLabels[i]->getRenderer()->setTextColor(Style::Bad);
+        damageLabels[i]->getRenderer()->setTextOutlineColor(tgui::Color::Black);
+        damageLabels[i]->getRenderer()->setTextOutlineThickness(2);
+        damageLabels[i]->setVisible(false);
+        gui.add(damageLabels[i]);
     }
 
     const char* moveButtonNames[3] = { "AttackButton", "DefendButton", "BreakButton" };
@@ -145,18 +162,21 @@ void BattleState::handlePacket(sf::Packet& packet)
         std::string name; int id, emoteId;
         packet >> name >> id >> emoteId;
         showEmote(id, emoteId);
+        Sfx::play("emote");
         break;
     }
     case PacketType::RoomChat: {
         std::string name, msg; int id;
         packet >> name >> id >> msg;
         roomChat->addLine(name + ": " + msg, id == myId ? COLOR_ME : COLOR_ROOM);
+        if (id != myId) Sfx::play("chat");
         break;
     }
     case PacketType::ChatMessage: {
         std::string name, msg; int id;
         packet >> name >> id >> msg;
         lobbyChat->addLine(name + ": " + msg, id == myId ? COLOR_ME : COLOR_LOBBY);
+        if (id != myId) Sfx::play("chat");
         break;
     }
     case PacketType::UserConnected:
@@ -241,6 +261,16 @@ void BattleState::handleRoundResult(sf::Packet& packet)
     resultLabel->setText(text);
     roomChat->addLine("[Round " + std::to_string(round) + "] " + text, COLOR_BATTLE);
 
+    // Break vs Defend = smash, Defend vs Attack = block, anything else that hurts = hit
+    bool smash = (moves[0] == 2 && moves[1] == 1) || (moves[0] == 1 && moves[1] == 2);
+    bool block = (moves[0] == 1 && moves[1] == 0) || (moves[0] == 0 && moves[1] == 1);
+    if (smash) Sfx::play("break");
+    else if (block) Sfx::play("block");
+    else if (damage[0] > 0 || damage[1] > 0) Sfx::play("hit");
+    else Sfx::play("block");
+
+    for (int s = 0; s < 2; s++) showDamage(s, damage[s]);
+
     roundLabel->setText("Round " + std::to_string(round + 1));
     opponentLocked = false;
     if (!battleOver)
@@ -259,11 +289,32 @@ void BattleState::handleBattleEnd(sf::Packet& packet)
     statusLabel->setText("Battle over");
 
     if (winnerId == -1)
+    {
         showResultPanel("DRAW", "Nobody wins this time.", COLOR_EVENT);
+        Sfx::play("defeat");
+    }
     else if (winnerId == NetworkLocator::get().getClientId())
+    {
         showResultPanel("VICTORY!", "You beat " + playerNames[1] + "!", COLOR_ME);
+        Sfx::play("victory");
+    }
     else
-        showResultPanel("DEFEAT", playerNames[1] + " wins the battle.", tgui::Color(180, 0, 0));
+    {
+        showResultPanel("DEFEAT", playerNames[1] + " wins the battle.", Style::Bad);
+        Sfx::play("defeat");
+    }
+}
+
+void BattleState::showDamage(int slot, int amount)
+{
+    if (amount <= 0) return;
+    damageLabels[slot]->setText("-" + std::to_string(amount));
+    damageLabels[slot]->setPosition(damageBase[slot]);
+    damageLabels[slot]->getRenderer()->setOpacity(1.f);
+    damageLabels[slot]->setVisible(true);
+    damageLabels[slot]->moveToFront();
+    damageTimer[slot] = 1.0f;
+    shakeTimer[slot] = 0.4f;
 }
 
 void BattleState::showResultPanel(const std::string& title, const std::string& info, tgui::Color color)
@@ -348,5 +399,29 @@ void BattleState::update(sf::Time deltaTime)
             emoteTimer[i] -= dt;
             if (emoteTimer[i] <= 0) emotePics[i]->setVisible(false);
         }
+
+        if (shakeTimer[i] > 0)
+        {
+            shakeTimer[i] -= dt;
+            float strength = std::max(0.f, shakeTimer[i]) / 0.4f;
+            float dx = std::sin(shakeTimer[i] * 70.f) * 8.f * strength;
+            creaturePics[i]->setPosition(creatureBase[i].x + dx, creatureBase[i].y);
+            if (shakeTimer[i] <= 0) creaturePics[i]->setPosition(creatureBase[i]);
+        }
+
+        if (damageTimer[i] > 0)
+        {
+            damageTimer[i] -= dt;
+            float t = std::max(0.f, damageTimer[i]);
+            damageLabels[i]->setPosition(damageBase[i].x, damageBase[i].y - (1.f - t) * 40.f);
+            damageLabels[i]->getRenderer()->setOpacity(std::min(1.f, t * 2.f));
+            if (damageTimer[i] <= 0) damageLabels[i]->setVisible(false);
+        }
     }
+}
+
+void BattleState::draw()
+{
+    Style::drawBackground(m_window);
+    gui.draw();
 }

@@ -15,6 +15,8 @@ class MenuState : public BaseState
 	tgui::EditBox::Ptr ipBox4;
 	tgui::EditBox::Ptr portBox;
 	tgui::Button::Ptr loginButton;
+	tgui::Label::Ptr statusLabel;
+	tgui::Panel::Ptr creditsPanel;
 
 	void onInputBoxChanged();
 	void onLoginPress();

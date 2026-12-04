@@ -1,11 +1,14 @@
 #include "GameState.h"
 #include "PacketType.h"
 #include "RoomState.h"
+#include "Style.h"
+#include "Sfx.h"
 
 GameState::GameState(StateMachine& machine, sf::RenderWindow& window, bool replace)
     : BaseState{machine, window, replace}, gui(window)
 {
     gui.loadWidgetsFromFile("../assets/form_game.txt");
+    Style::apply(gui);
 
     gui.get<tgui::Button>("Button1")->onPress(&GameState::sendMessage, this);
     cht = gui.get<tgui::ChatBox>("ChatBox1");
@@ -39,14 +42,14 @@ void GameState::handlePacket(sf::Packet& packet)
         {
             std::string playerName;
             packet >> playerName;
-            cht->addLine(playerName + " has joined", tgui::Color::Blue);
+            cht->addLine("[Server] " + playerName + " has joined", Style::Event);
             break;
         }
     case PacketType::UserDisconnected:
         {
             std::string playerName;
             packet >> playerName;
-            cht->addLine(playerName + " has disconnected", tgui::Color::Blue);
+            cht->addLine("[Server] " + playerName + " has disconnected", Style::Event);
             break;
         }
     case PacketType::ChatMessage:
@@ -57,7 +60,8 @@ void GameState::handlePacket(sf::Packet& packet)
             packet >> playerName >> playerId >> msg;
             int clientId = NetworkLocator::get().getClientId();
 
-            cht->addLine(playerName + ": " + msg, playerId == clientId ? tgui::Color::Green : tgui::Color::Black);
+            cht->addLine(playerName + ": " + msg, playerId == clientId ? Style::Me : Style::Lobby);
+            if (playerId != clientId) Sfx::play("chat");
             break;
         }
     case PacketType::RoomList:
@@ -75,7 +79,8 @@ void GameState::handlePacket(sf::Packet& packet)
         {
             std::string reason;
             packet >> reason;
-            cht->addLine("[Server] Could not join: " + reason, tgui::Color::Red);
+            cht->addLine("[Server] Could not join: " + reason, Style::Bad);
+            Sfx::play("error");
             createRoomBtn->setEnabled(true);
             updateJoinButton();
             break;
@@ -87,9 +92,9 @@ void GameState::handlePacket(sf::Packet& packet)
             packet >> roomId >> roomName >> hostId;
 
             if (hostId == NetworkLocator::get().getClientId())
-                cht->addLine("[Server] You created " + roomName, tgui::Color::Blue);
+                cht->addLine("[Server] You created " + roomName, Style::Event);
             else
-                cht->addLine("[Server] " + roomName + " was created", tgui::Color::Blue);
+                cht->addLine("[Server] " + roomName + " was created", Style::Event);
             break;
         }
     }
@@ -204,5 +209,6 @@ void GameState::update(sf::Time deltaTime)
 
 void GameState::draw()
 {
+    Style::drawBackground(m_window);
     gui.draw();
 }

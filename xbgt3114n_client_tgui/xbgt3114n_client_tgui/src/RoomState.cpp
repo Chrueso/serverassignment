@@ -2,17 +2,21 @@
 #include "GameState.h"
 #include "BattleState.h"
 #include "Creatures.h"
+#include "Style.h"
+#include "Sfx.h"
+#include <cmath>
 
-static const tgui::Color COLOR_ME(0, 140, 0);
-static const tgui::Color COLOR_ROOM(30, 60, 160);
-static const tgui::Color COLOR_LOBBY(40, 40, 40);
-static const tgui::Color COLOR_EVENT(200, 120, 0);
-static const tgui::Color COLOR_NOT_READY(180, 0, 0);
+static const tgui::Color& COLOR_ME = Style::Me;
+static const tgui::Color& COLOR_ROOM = Style::Room;
+static const tgui::Color& COLOR_LOBBY = Style::Lobby;
+static const tgui::Color& COLOR_EVENT = Style::Event;
+static const tgui::Color& COLOR_NOT_READY = Style::Bad;
 
 RoomState::RoomState(StateMachine& machine, sf::RenderWindow& window, bool replace)
     : BaseState{ machine, window, replace }, gui(window)
 {
     gui.loadWidgetsFromFile("../assets/form_room.txt");
+    Style::apply(gui);
 
     title          = gui.get<tgui::Label>("RoomTitle");
     countdownLabel = gui.get<tgui::Label>("CountdownLabel");
@@ -113,12 +117,14 @@ void RoomState::handlePacket(sf::Packet& packet)
         std::string name, msg; int id;
         packet >> name >> id >> msg;
         roomChat->addLine(name + ": " + msg, id == myId ? COLOR_ME : COLOR_ROOM);
+        if (id != myId) Sfx::play("chat");
         break;
     }
     case PacketType::ChatMessage: {
         std::string name, msg; int id;
         packet >> name >> id >> msg;
         lobbyChat->addLine(name + ": " + msg, id == myId ? COLOR_ME : COLOR_LOBBY);
+        if (id != myId) Sfx::play("chat");
         break;
     }
     case PacketType::UserConnected:
@@ -133,8 +139,27 @@ void RoomState::handlePacket(sf::Packet& packet)
         std::string name; int id, emoteId;
         packet >> name >> id >> emoteId;
         showEmote(id, emoteId);
+        Sfx::play("emote");
         break;
     }
+    case PacketType::CountdownStart: {
+        int seconds = 3;
+        packet >> seconds;
+        countdown = (float)seconds;
+        locked = true;
+        lastBeep = -1;
+        countdownLabel->setVisible(true);
+        refreshCards();
+        break;
+    }
+    case PacketType::CountdownCancel:
+        if (locked)
+            roomChat->addLine("[Server] Countdown cancelled", COLOR_EVENT);
+        countdown = -1.0f;
+        locked = false;
+        countdownLabel->setVisible(false);
+        refreshCards();
+        break;
     case PacketType::RoomLeft: {
         int leftId = -1;
         packet >> leftId;
@@ -152,6 +177,7 @@ void RoomState::handlePacket(sf::Packet& packet)
         break;
     }
     case PacketType::GameStart:
+        Sfx::play("go");
         m_next = StateMachine::build<BattleState>(m_machine, m_window, true);
         break;
     }
@@ -164,7 +190,11 @@ void RoomState::handleRoomUpdate(sf::Packet& packet)
     bool ready;
     if (!(packet >> id >> name >> ready >> creature >> wins >> losses)) return;
 
-    if (id == NetworkLocator::get().getClientId())
+    bool isMe = (id == NetworkLocator::get().getClientId());
+    bool wasReady = isMe ? myReady : (id == otherId && otherReady);
+    if (ready && !wasReady) Sfx::play("ready");
+
+    if (isMe)
     {
         myReady = ready;
         myCreature = creature;
@@ -253,12 +283,13 @@ void RoomState::refreshCards()
     }
 
     readyBtn->setText(myReady ? "Cancel" : "Ready");
-    readyBtn->setEnabled(myCreature != -1);
+    readyBtn->setEnabled(!locked && myCreature != -1);
+    leaveBtn->setEnabled(!locked);
     for (int i = 0; i < 3; i++)
     {
-        creatureBtns[i]->setText(i == myCreature ? std::string(CREATURE_NAMES[i]) + " (chosen)"
+        creatureBtns[i]->setText(i == myCreature ? "> " + std::string(CREATURE_NAMES[i]) + " <"
                                                  : std::string(CREATURE_NAMES[i]));
-        creatureBtns[i]->setEnabled(!myReady);
+        creatureBtns[i]->setEnabled(!locked && !myReady);
     }
 
     bool alone = (otherId == -1);
@@ -310,4 +341,22 @@ void RoomState::update(sf::Time deltaTime)
             if (emoteTimer[i] <= 0) emotePics[i]->setVisible(false);
         }
     }
+
+    if (countdown > 0.0f)
+    {
+        countdown -= dt;
+        int shown = std::max(0, (int)std::ceil(countdown));
+        countdownLabel->setText("Battle starts in " + std::to_string(shown) + "...");
+        if (shown != lastBeep && shown > 0)
+        {
+            Sfx::play("countdown");
+            lastBeep = shown;
+        }
+    }
+}
+
+void RoomState::draw()
+{
+    Style::drawBackground(m_window);
+    gui.draw();
 }

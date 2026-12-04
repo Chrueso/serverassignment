@@ -31,6 +31,9 @@ class RoomState : public BaseState
 
     float emoteTimer[2] = { 0, 0 };
 
+    float countdown = -1.0f;   // seconds left, -1 = not counting
+    bool locked = false;       // countdown running: nothing can change
+    int lastBeep = -1;
 
     void refreshCards();
     void showCreature(int card, int creature);
@@ -51,5 +54,5 @@ public:
     void resume() override {}
     void handleEvent(sf::Event event) override { gui.handleEvent(event); }
     void update(sf::Time deltaTime) override;
-    void draw() override { gui.draw(); }
+    void draw() override;
 };
